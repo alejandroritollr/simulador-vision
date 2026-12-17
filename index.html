@@ -6,7 +6,7 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#1a0f1f">
 <title>Simulador de visión</title>
-<meta name="claude:search" content="Simulador de visión para móvil que usa la cámara trasera para mostrar cómo ve una persona con una graduación concreta. Se indica la graduación de cada ojo (miopía, hipermetropía, astigmatismo con eje y presbicia). Aplica un desenfoque óptico en tiempo real según las dioptrías y la distancia elegida. Tiene un botón Simular y dos modos: pantalla completa y visor 3D tipo VR con un círculo por ojo. Fondo ciruela oscuro con acento rosa, al estilo de una app de cámara.">
+<meta name="claude:search" content="Simulador de visión para móvil que usa la cámara trasera para mostrar cómo ve una persona con una graduación concreta. Se indica la graduación de cada ojo (miopía, hipermetropía, astigmatismo con eje y presbicia). Aplica un desenfoque óptico en tiempo real según las dioptrías y la distancia elegida. Permite guardar perfiles con nombre y comparar dos en pantalla dividida. Tiene un botón Simular y modos de pantalla completa y visor 3D tipo VR con un círculo por ojo. Fondo ciruela oscuro con acento rosa, al estilo de una app de cámara.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&display=swap" rel="stylesheet">
 <style>
@@ -57,6 +57,15 @@ p{margin:0;color:var(--mut)}
 .chip[aria-pressed=true]{background:#fff;color:#000}
 .grp{display:flex;gap:4px;background:#0000004d;border-radius:24px;padding:2px}
 .sp{flex:1}
+.prof{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px}
+select,.txt{width:100%;min-height:48px;border-radius:14px;border:1px solid #ffffff40;background:#ffffff0d;color:inherit;font:inherit;font-size:16px;padding:0 12px}
+option{background:#1a0f1f;color:#fff}
+select:focus-visible,.txt:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#profMsg{font-size:14px;color:var(--acc);min-height:1.2em}
+#modeSeg{grid-template-columns:repeat(3,minmax(0,1fr))}
+.cmpRow{display:grid;grid-template-columns:2.2em minmax(0,1fr);align-items:center;gap:8px}
+.cmpRow b{font-size:20px;color:var(--acc);font-weight:700}
+@media (orientation:portrait){#stage.cmp #tagL{left:50%!important;bottom:calc(50% + 10px)}#stage.cmp #tagR{left:50%!important}#stage.cmp .tag{max-width:90vw}}
 .brk{flex-basis:100%;height:0}
 #eyeGrp[hidden]{display:none}
 .tag{max-width:46vw;text-align:center;position:absolute;bottom:calc(env(safe-area-inset-bottom) + 14px);transform:translateX(-50%);font-size:14px;font-weight:500;color:#fffc;background:#0006;padding:4px 12px;border-radius:12px;pointer-events:none}
@@ -95,18 +104,34 @@ p{margin:0;color:var(--mut)}
     <div>
       <div class="lbl">Modo de visualización</div>
       <div class="seg" id="modeSeg">
-        <button type="button" id="mFull" data-mode="full" aria-pressed="true">Pantalla completa</button>
+        <button type="button" id="mFull" data-mode="full" aria-pressed="true">Completa</button>
         <button type="button" id="mVr" data-mode="vr" aria-pressed="false">Visor 3D</button>
+        <button type="button" id="mCmp" data-mode="cmp" aria-pressed="false">Comparar</button>
       </div>
     </div>
+    <section class="card" id="cmpCard" aria-labelledby="cmpT" hidden>
+      <h2 id="cmpT">Comparar dos perfiles</h2>
+      <div class="cmpRow"><b>A</b><select id="cmpA" aria-label="Perfil A"></select></div>
+      <div class="cmpRow"><b>B</b><select id="cmpB" aria-label="Perfil B"></select></div>
+      <p class="note">La pantalla se divide en dos: A a la izquierda (o arriba) y B a la derecha (o abajo), con la misma imagen. Durante la simulación eliges qué ojo comparar.</p>
+    </section>
     <section class="card" aria-labelledby="rxT">
       <h2 id="rxT">Graduación</h2>
+      <div class="prof">
+        <select id="profSel" aria-label="Perfil guardado"></select>
+        <button type="button" class="btn" id="profDel">Eliminar</button>
+      </div>
       <div class="seg" id="rxEye">
         <button type="button" data-rxeye="od" aria-pressed="true">Ojo derecho</button>
         <button type="button" data-rxeye="oi" aria-pressed="false">Ojo izquierdo</button>
       </div>
       <div id="rxRows" style="display:grid;gap:12px"></div>
       <p id="rxSum"></p>
+      <div class="prof">
+        <input class="txt" id="profName" maxlength="40" placeholder="Nombre del perfil, p. ej. Abuela" autocomplete="off" enterkeyhint="done">
+        <button type="button" class="btn" id="profSave">Guardar</button>
+      </div>
+      <p id="profMsg" aria-live="polite"></p>
       <p class="note">La cámara no mide distancias: durante la simulación elige si miras lejos, a 1 m o de cerca (40 cm), que es donde se nota la presbicia. «Realista» calcula el desenfoque con una pupila de 4 mm; ×3 y ×6 lo exageran para apreciar graduaciones pequeñas.</p>
       <div class="links">
         <button type="button" class="btn" id="rxCopy">Copiar al otro ojo</button>
@@ -137,6 +162,7 @@ p{margin:0;color:var(--mut)}
     <div class="grp">
       <button type="button" class="chip" id="sFull" data-mode="full">Completa</button>
       <button type="button" class="chip" id="sVr" data-mode="vr">Visor 3D</button>
+      <button type="button" class="chip" id="sCmp" data-mode="cmp">Comparar</button>
     </div>
     <span class="sp"></span>
     <div class="grp" id="eyeGrp">
@@ -164,7 +190,7 @@ const $ = id => document.getElementById(id);
 /* ---------- Estado ---------- */
 const S = { mode: 'full', eye: 'od', running: false, src: null, tw: 1, th: 1, hideT: 0, dist: 0, gain: 1 };
 try {
-  const m = localStorage.getItem('sv-mode'); if (m === 'full' || m === 'vr') S.mode = m;
+  const m = localStorage.getItem('sv-mode'); if (['full', 'vr', 'cmp'].includes(m)) S.mode = m;
   const e = localStorage.getItem('sv-eye'); if (e === 'od' || e === 'oi') S.eye = e;
   const d = +localStorage.getItem('sv-dist'); if ([0, 1, 2.5].includes(d)) S.dist = d;
   const g = +localStorage.getItem('sv-gain'); if ([1, 3, 6].includes(g)) S.gain = g;
@@ -185,10 +211,34 @@ const FIELDS = [
   { id: 'eje', name: 'Eje del astigmatismo', hint: 'De 0° a 180°', min: 0, max: 180, step: 5, u: '°' },
   { id: 'add', name: 'Presbicia', hint: 'Adición: ve borroso de cerca', min: 0, max: 3.5, step: .25, u: 'D' }
 ];
+function cleanRx(r) {
+  const o = { ...RX0 };
+  if (r) for (const f of FIELDS) { const v = +r[f.id]; if (r[f.id] != null && Number.isFinite(v)) o[f.id] = Math.min(f.max, Math.max(f.min, v)); }
+  return o;
+}
 try {
   const saved = JSON.parse(localStorage.getItem('sv-rx') || 'null');
-  if (saved) for (const e of ['od', 'oi']) for (const f of FIELDS) { const v = saved[e] && +saved[e][f.id]; if (Number.isFinite(v)) EYES[e].rx[f.id] = Math.min(f.max, Math.max(f.min, v)); }
+  if (saved) for (const e of ['od', 'oi']) EYES[e].rx = cleanRx(saved[e]);
 } catch (e) {}
+/* Perfiles guardados: [{ id, name, od, oi }] en localStorage 'sv-profiles' */
+let PROFILES = [];
+try {
+  const a = JSON.parse(localStorage.getItem('sv-profiles') || '[]');
+  if (Array.isArray(a)) PROFILES = a.filter(p => p && typeof p.name === 'string' && p.name.trim())
+    .map(p => ({ id: String(p.id || Date.now() + Math.random()), name: p.name.trim().slice(0, 40), od: cleanRx(p.od), oi: cleanRx(p.oi) }));
+} catch (e) {}
+const CMP = { a: 'cur', b: 'normal' };
+try { const c = JSON.parse(localStorage.getItem('sv-cmp') || 'null'); if (c) { CMP.a = String(c.a || 'cur'); CMP.b = String(c.b || 'normal'); } } catch (e) {}
+function profRx(id) {
+  if (id === 'normal') return { od: RX0, oi: RX0 };
+  const p = PROFILES.find(x => x.id === id);
+  return p || { od: EYES.od.rx, oi: EYES.oi.rx };
+}
+function profName(id) {
+  if (id === 'normal') return 'Visión normal';
+  const p = PROFILES.find(x => x.id === id);
+  return p ? p.name : 'Configuración actual';
+}
 const n2 = v => v.toFixed(2).replace('.', ',');
 function summary(rx) {
   const p = [];
@@ -213,14 +263,14 @@ function defocus(rx, V) {
   if (rx.mio) return rx.mio > V ? rx.mio - V : Math.max(0, V - rx.mio - A);
   return Math.max(0, rx.hip + V - A);
 }
-function updateKernels() {
-  for (const e of ['od', 'oi']) {
-    const rx = EYES[e].rx, sph = defocus(rx, S.dist), r = d => d * PUPIL / 2 * S.gain;
-    EYES[e].k = [r(sph + rx.cil), r(sph), (rx.eje + 90) * Math.PI / 180];  // radios en radianes
-    EYES[e].blurD = { sph, cil: rx.cil };
-  }
+function kernelOf(rx) {
+  const sph = defocus(rx, S.dist), r = d => d * PUPIL / 2 * S.gain;
+  return [r(sph + rx.cil), r(sph), (rx.eje + 90) * Math.PI / 180];  // radios en radianes
 }
-window.SimVision = { EYES, FIELDS, summary };   // gancho para los pasos 2 y 3
+function updateKernels() {
+  for (const e of ['od', 'oi']) EYES[e].k = kernelOf(EYES[e].rx);
+}
+window.SimVision = { EYES, FIELDS, summary, PROFILES: () => PROFILES };   // gancho para los pasos 2 y 3
 
 /* ---------- WebGL ---------- */
 const cv = $('cv');
@@ -287,8 +337,8 @@ function resize() {
   if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; }
   return d;
 }
-function draw(x, w, h, eye, circ) {
-  gl.viewport(x, 0, w, h);
+function draw(x, y, w, h, eye, circ) {
+  gl.viewport(x, y, w, h);
   const va = w / h, ta = S.tw / S.th;
   const sc = ta > va ? [va / ta, 1] : [1, ta / va];
   gl.uniform2f(U.res, w, h);
@@ -308,8 +358,13 @@ function frame() {
   }
   const W = cv.width, H = cv.height;
   gl.clearColor(0, 0, 0, 1); gl.clear(gl.COLOR_BUFFER_BIT);
-  if (S.mode === 'full') draw(0, W, H, EYES[S.eye], 0);
-  else { const w = Math.floor(W / 2); draw(0, w, H, EYES.oi, 1); draw(W - w, w, H, EYES.od, 1); }
+  if (S.mode === 'full') draw(0, 0, W, H, EYES[S.eye], 0);
+  else if (S.mode === 'cmp') {
+    const A = { k: kernelOf(profRx(CMP.a)[S.eye]) }, B = { k: kernelOf(profRx(CMP.b)[S.eye]) };
+    if (W >= H) { const w = Math.floor(W / 2) - 1; draw(0, 0, w, H, A, 0); draw(W - w, 0, w, H, B, 0); }
+    else { const h = Math.floor(H / 2) - 1; draw(0, H - h, W, h, A, 0); draw(0, 0, W, h, B, 0); }
+  }
+  else { const w = Math.floor(W / 2); draw(0, 0, w, H, EYES.oi, 1); draw(W - w, 0, w, H, EYES.od, 1); }
   requestAnimationFrame(frame);
 }
 
@@ -362,9 +417,12 @@ function setMode(m) {
   S.mode = m; try { localStorage.setItem('sv-mode', m); } catch (e) {}
   for (const b of document.querySelectorAll('[data-mode]')) b.setAttribute('aria-pressed', b.dataset.mode === m);
   $('stage').classList.toggle('vr', m === 'vr');
+  $('stage').classList.toggle('cmp', m === 'cmp');
   $('eyeGrp').hidden = m === 'vr';
-  $('tagL').hidden = $('tagR').hidden = m !== 'vr';
-  $('src').hidden = m === 'vr';
+  $('tagL').hidden = $('tagR').hidden = m === 'full';
+  $('src').hidden = m !== 'full';
+  $('cmpCard').hidden = m !== 'cmp';
+  tags();
   peek();
 }
 function setEye(e) {
@@ -374,6 +432,12 @@ function setEye(e) {
 }
 function tags() {
   $('src').textContent = S.src ? `${S.src.name} · ${EYES[S.eye].short}: ${summary(EYES[S.eye].rx)}` : '';
+  if (S.mode === 'cmp') {
+    const sh = EYES[S.eye].short;
+    $('tagL').textContent = `A · ${profName(CMP.a)} · ${sh}: ${summary(profRx(CMP.a)[S.eye])}`;
+    $('tagR').textContent = `B · ${profName(CMP.b)} · ${sh}: ${summary(profRx(CMP.b)[S.eye])}`;
+    return;
+  }
   $('tagL').textContent = `OI · ${summary(EYES.oi.rx)}`;
   $('tagR').textContent = `OD · ${summary(EYES.od.rx)}`;
 }
@@ -481,6 +545,56 @@ $('rxEx').addEventListener('click', () => {
   EYES.oi.rx = { ...RX0, hip: .5, add: .5 };
   saveRx(); refreshRx();
 });
+/* ---------- Perfiles ---------- */
+let curProf = '', delArm = 0;
+function opt(sel, value, text) { const o = document.createElement('option'); o.value = value; o.textContent = text; sel.append(o); }
+function renderProfiles() {
+  if (!PROFILES.some(p => p.id === curProf)) curProf = '';
+  for (const k of ['a', 'b']) if (!['cur', 'normal'].includes(CMP[k]) && !PROFILES.some(p => p.id === CMP[k])) CMP[k] = k === 'a' ? 'cur' : 'normal';
+  const ps = $('profSel'); ps.textContent = '';
+  opt(ps, '', PROFILES.length ? 'Configuración sin guardar' : 'Aún no hay perfiles guardados');
+  PROFILES.forEach(p => opt(ps, p.id, p.name));
+  ps.value = curProf; $('profDel').disabled = !curProf; $('profDel').style.opacity = curProf ? '' : '.4';
+  for (const k of ['a', 'b']) {
+    const sel = $('cmp' + k.toUpperCase()); sel.textContent = '';
+    opt(sel, 'cur', 'Configuración actual'); opt(sel, 'normal', 'Visión normal');
+    PROFILES.forEach(p => opt(sel, p.id, p.name));
+    sel.value = CMP[k];
+  }
+  tags();
+}
+function saveProfiles() { try { localStorage.setItem('sv-profiles', JSON.stringify(PROFILES)); } catch (e) {} }
+function saveCmp() { try { localStorage.setItem('sv-cmp', JSON.stringify(CMP)); } catch (e) {} }
+function say(t) { $('profMsg').textContent = t; }
+$('profSel').addEventListener('change', e => {
+  curProf = e.target.value; delArm = 0; $('profDel').textContent = 'Eliminar';
+  const p = PROFILES.find(x => x.id === curProf);
+  if (p) { EYES.od.rx = { ...p.od }; EYES.oi.rx = { ...p.oi }; $('profName').value = p.name; saveRx(); refreshRx(); say(`Cargado «${p.name}»`); }
+  else { $('profName').value = ''; say(''); }
+  renderProfiles();
+});
+function saveProfile() {
+  const name = $('profName').value.trim().slice(0, 40);
+  if (!name) { say('Escribe un nombre para el perfil'); $('profName').focus(); return; }
+  let p = PROFILES.find(x => x.name.toLowerCase() === name.toLowerCase());
+  const isNew = !p;
+  if (!p) { p = { id: String(Date.now()), name }; PROFILES.push(p); }
+  p.name = name; p.od = { ...EYES.od.rx }; p.oi = { ...EYES.oi.rx };
+  curProf = p.id; saveProfiles(); renderProfiles();
+  say(isNew ? `Guardado «${name}»` : `Actualizado «${name}»`);
+}
+$('profSave').addEventListener('click', saveProfile);
+$('profName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); saveProfile(); } });
+$('profDel').addEventListener('click', () => {
+  const p = PROFILES.find(x => x.id === curProf); if (!p) return;
+  if (!delArm) { delArm = setTimeout(() => { delArm = 0; $('profDel').textContent = 'Eliminar'; }, 4000); $('profDel').textContent = '¿Seguro?'; return; }
+  clearTimeout(delArm); delArm = 0; $('profDel').textContent = 'Eliminar';
+  PROFILES = PROFILES.filter(x => x !== p); curProf = ''; $('profName').value = '';
+  saveProfiles(); renderProfiles(); say(`Eliminado «${p.name}»`);
+});
+for (const k of ['a', 'b']) $('cmp' + k.toUpperCase()).addEventListener('change', e => { CMP[k] = e.target.value; saveCmp(); tags(); });
+renderProfiles();
+
 refreshRx(); setOpt('dist', S.dist);
 
 setMode(S.mode); setEye(S.eye);
